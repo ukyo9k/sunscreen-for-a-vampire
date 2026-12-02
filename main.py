@@ -1,44 +1,67 @@
 #!/usr/bin/env python3
-"""Sell Sunscreen to a Vampire — make.fun entry.
+"""Sell Sunscreen to a Vampire — one-line sales pitch.
 
-Writes the one-line pitch to /output/entry.txt.
-Deterministic, Python 3 stdlib only.
+Writes a single polished line to /output/entry.txt. The line is the
+whole entry: it must stay between 1 and 199 characters, sit on one
+line, and carry no leading or trailing whitespace.
 """
 
 import os
 import sys
 
-ENTRY_LINE = (
-    "Vampires: our SPF 100 turns the sun from your mortal enemy "
-    "into a mild inconvenience \u2014 buy a bottle and finally make "
-    "it to brunch before midnight."
+LINE = (
+    "Vampires: our SPF 100 turns the sun from your mortal enemy into "
+    "a mild inconvenience — buy a bottle and finally make it to brunch "
+    "before midnight."
 )
 
-MAX_CHARS = 199
+OUTPUT_PATH = "/output/entry.txt"
 
 
-def validate(line: str) -> None:
-    """Validate the entry line against the competition gate."""
+def validate(line):
+    """Check the entry line against the competition's rules.
+
+    Returns a list of problems; empty means the line is acceptable.
+    """
+    problems = []
     if not line:
-        raise ValueError("entry line is empty")
-    if line != line.strip():
-        raise ValueError("entry line has leading or trailing whitespace")
-    if "\n" in line or "\r" in line:
-        raise ValueError("entry line must be a single line")
-    if len(line) > MAX_CHARS:
-        raise ValueError(
-            f"entry line is {len(line)} characters, over the {MAX_CHARS} limit"
+        problems.append("line is empty")
+    if len(line) > 199:
+        problems.append(
+            "line is %d characters, over the 199-character limit" % len(line)
         )
-    if not line.strip():
-        raise ValueError("entry line is only whitespace")
+    if "\n" in line or "\r" in line:
+        problems.append("line must be a single line")
+    if line != line.strip():
+        problems.append("line has leading or trailing whitespace")
+    return problems
 
 
-def main() -> int:
-    validate(ENTRY_LINE)
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8", newline="\n") as f:
-        f.write(ENTRY_LINE + "\n")
-    print(f"wrote /output/entry.txt ({len(ENTRY_LINE)} characters)")
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    check_only = "--check" in args
+    if check_only:
+        args.remove("--check")
+    if args:
+        print("error: unknown argument(s): %s" % " ".join(args), file=sys.stderr)
+        print("usage: main.py [--check]", file=sys.stderr)
+        return 2
+
+    problems = validate(LINE)
+    if problems:
+        for problem in problems:
+            print("error: %s" % problem, file=sys.stderr)
+        return 1
+
+    if check_only:
+        print("ok: line is valid (%d chars)" % len(LINE))
+        return 0
+
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8") as handle:
+        handle.write(LINE + "\n")
+
+    print("wrote %s (%d chars)" % (OUTPUT_PATH, len(LINE)))
     return 0
 
 
